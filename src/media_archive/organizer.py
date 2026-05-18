@@ -231,12 +231,26 @@ def group_by_events(target_folder: Path, events_file: Path, dry_run: bool = True
     if log:
         log.info(f"loaded {len(events)} events from 'events.yaml' file...")
 
-    year_dirs = [p for p in target_folder.iterdir() if p.is_dir() and p.name.isdigit()]
-    if not year_dirs and log:
+    all_year_dirs = [p for p in target_folder.iterdir() if p.is_dir() and p.name.isdigit()]
+    if not all_year_dirs and log:
         log.warning(
             f"No year subdirectories found in '{target_folder}'. "
             "Expected a root folder with structure <year>/<month>/<files> (e.g. /Volumes/photo). "
             "Did you pass a year or month subfolder by mistake?"
+        )
+
+    event_years: set[int] = set()
+    for event in events:
+        start_year = min(event["start"].year, event["end"].year)
+        end_year = max(event["start"].year, event["end"].year)
+        event_years.update(range(start_year, end_year + 1))
+
+    year_dirs = sorted((p for p in all_year_dirs if int(p.name) in event_years), key=lambda p: p.name)
+    if not year_dirs and all_year_dirs and log:
+        sorted_event_years = sorted(event_years)
+        log.warning(
+            f"No year subdirectories matched events years {sorted_event_years} in '{target_folder}'. "
+            "Nothing to process."
         )
 
     for year_dir in year_dirs:
@@ -275,7 +289,7 @@ def group_by_events(target_folder: Path, events_file: Path, dry_run: bool = True
         log.info("Finished moving media to events subfolders!")
 
 
-def process_file(path: Path, target_folder: Path, log=None) -> bool:
+def process_file(path: Path, target_folder: Path, whatssap_subfolders: bool = True, log=None) -> bool:
     """Organize file by moving/copying it to the appropriate folder based on its date and type.
 
     Parameters
@@ -284,6 +298,9 @@ def process_file(path: Path, target_folder: Path, log=None) -> bool:
         Path to the file to process.
     target_folder : Path
         Root folder in which the media file will be moved.
+    whatssap_subfolders : bool, optional
+        If True and path contains "whatsapp" (case-insensitive), store media in an additional
+        "whatsapp" subfolder to avoid mixing with non-WhatsApp files (default is True).
     log : Logger, optional
         Logger object.
 
@@ -305,10 +322,13 @@ def process_file(path: Path, target_folder: Path, log=None) -> bool:
 
     # Get file extension
     ext = path.suffix.lower()
+    is_whatsapp_path = whatssap_subfolders and "whatsapp" in str(path).lower()
 
     # Photo
     if ext in PHOTO_EXTS:
         dest_dir = target_folder / year / year_month
+        if is_whatsapp_path:
+            dest_dir = dest_dir / "whatsapp"
         dest_dir.mkdir(parents=True, exist_ok=True)
         dest_path = dest_dir / path.name
 
@@ -320,6 +340,8 @@ def process_file(path: Path, target_folder: Path, log=None) -> bool:
     # Video
     elif ext in VIDEO_EXTS:
         dest_dir = target_folder / year / year_month / "video"
+        if is_whatsapp_path:
+            dest_dir = dest_dir / "whatsapp"
         dest_dir.mkdir(parents=True, exist_ok=True)
         dest_path = dest_dir / path.name
 
