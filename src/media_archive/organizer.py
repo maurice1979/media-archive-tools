@@ -231,10 +231,15 @@ def group_by_events(target_folder: Path, events_file: Path, dry_run: bool = True
     if log:
         log.info(f"loaded {len(events)} events from 'events.yaml' file...")
 
-    for year_dir in target_folder.iterdir():
-        if not year_dir.is_dir() or not year_dir.name.isdigit():
-            continue
+    year_dirs = [p for p in target_folder.iterdir() if p.is_dir() and p.name.isdigit()]
+    if not year_dirs and log:
+        log.warning(
+            f"No year subdirectories found in '{target_folder}'. "
+            "Expected a root folder with structure <year>/<month>/<files> (e.g. /Volumes/photo). "
+            "Did you pass a year or month subfolder by mistake?"
+        )
 
+    for year_dir in year_dirs:
         for month_dir in year_dir.iterdir():
             if not month_dir.is_dir() or not month_dir.name.isdigit():
                 continue

@@ -31,5 +31,22 @@
         "UV_ACTIVE": "1"
       }
     },
+    {
+      "name": "Classify events",
+      "type": "python",
+      "request": "launch",
+      "console": "integratedTerminal",
+      "module": "media_archive.cli",
+      "args": [
+        "events",
+        "--target-folder", "/Volumes/photo", // 
+        "--dry-run",
+      ],
+      "envFile": "${workspaceFolder}/.env",
+      "env": {
+        "UV_ACTIVE": "1",
+        "PYTHONPATH": "${workspaceFolder}/src"
+      }
+    },
   ]
 }
