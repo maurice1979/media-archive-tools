@@ -117,6 +117,14 @@ def organize(ctx, source_folder: Path, target_folder: Path, dry_run: bool, sort_
     required=True,
     help="Root folder containing year/month subfolders with media files",
 )
+@click.option(
+    "--events-file",
+    "-ef",
+    type=click.Path(exists=True, file_okay=True, dir_okay=False, readable=True, path_type=Path),
+    default=events_file,
+    show_default=True,
+    help="Path to the YAML events file",
+)
 @click.option("--dry-run/--no-dry-run", default=False, help="If set, only print actions without moving files.")
 @click.pass_context
 def events(ctx, target_folder: Path, events_file: Path, dry_run: bool):
@@ -148,3 +156,7 @@ def deduplicate(target_folder: Path, dry_run: bool):
     log.info(f"🧬 Found {len(duplicates)} duplicate groups")
 
     delete_duplicates(duplicates, is_dry_run=dry_run, log=log)
+
+
+if __name__ == "__main__":
+    mat()
